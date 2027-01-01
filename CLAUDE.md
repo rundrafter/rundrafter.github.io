@@ -1,8 +1,5 @@
 # CLAUDE.md — rundrafter-webform
 
-@.fieldkit/KIT.md
-@.fieldkit/conventions/python/README.md
-
 ## Project guide
 
 See `README.md` for the overview and setup, and `docs/contract-sync.md` for
@@ -25,3 +22,6 @@ sibling checkout's `validate/validate.py` + `docs/spec/contracts.md`, run
 `tests/test_stage1_parity.py`, and if the rules changed, re-pin with
 `uv run python scripts/sync_contract.py --update-rules-revision` (see
 `docs/contract-sync.md`).
+
+@.fieldkit/KIT.md
+@.fieldkit/conventions/python/README.md
