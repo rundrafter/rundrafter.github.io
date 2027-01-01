@@ -90,8 +90,7 @@ _SOURCE_MD_TEMPLATE = textwrap.dedent(
 
 
 def main() -> int:
-    """Sync the vendored contract, check it for drift, or re-pin the rules
-    revision after a manual parity review.
+    """Sync the vendored contract, check it for drift, or re-pin the rules.
 
     Returns:
         Process exit code: 0 on success, 1 on drift (--check only).
@@ -200,28 +199,6 @@ def _sync_from_github(dest_dir: Path) -> str:
     return revision
 
 
-def _current_rules_revision() -> str:
-    """The sibling checkout's current git hash for the rule-source files."""
-    result = subprocess.run(
-        ["git", "log", "-1", "--format=%H", "--", *_RULES_FILES],
-        cwd=_UPSTREAM_SIBLING,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return result.stdout.strip()
-
-
-def _read_pinned(schema_dir: Path, label: str, default: str | None = None) -> str:
-    source_md = schema_dir / "SOURCE.md"
-    for line in source_md.read_text().splitlines():
-        if line.startswith(f"{label}:"):
-            return line.split(":", 1)[1].strip()
-    if default is not None:
-        return default
-    raise RuntimeError(f"no pinned {label} found in {source_md}")
-
-
 def _write_schema_js(*, schema_dir: Path, assets_dir: Path) -> None:
     schema = json.loads((schema_dir / "intake-schema.json").read_text())
     js = "export default " + json.dumps(schema, indent=2) + ";\n"
@@ -239,16 +216,6 @@ def _fetch_config(revision: str) -> dict[str, Any]:
     return config
 
 
-def _extract_constraints(config: dict[str, Any]) -> dict[str, Any]:
-    constraints: dict[str, Any] = {}
-    for key, dotted_path in _CONSTRAINTS_KEYS.items():
-        value: Any = config
-        for part in dotted_path.split("."):
-            value = value[part]
-        constraints[key] = value
-    return constraints
-
-
 def _write_constraints(
     config: dict[str, Any], *, schema_dir: Path, assets_dir: Path
 ) -> None:
@@ -258,6 +225,16 @@ def _write_constraints(
     )
     js = "export default " + json.dumps(constraints, indent=2) + ";\n"
     (assets_dir / "constraints.js").write_text(js)
+
+
+def _extract_constraints(config: dict[str, Any]) -> dict[str, Any]:
+    constraints: dict[str, Any] = {}
+    for key, dotted_path in _CONSTRAINTS_KEYS.items():
+        value: Any = config
+        for part in dotted_path.split("."):
+            value = value[part]
+        constraints[key] = value
+    return constraints
 
 
 def _check_drift(*, tmp_schema_dir: Path, tmp_assets_dir: Path) -> int:
@@ -312,6 +289,28 @@ def _check_rules_drift() -> str | None:
 
 def _files_equal(*, a: Path, b: Path) -> bool:
     return a.is_file() and b.is_file() and a.read_bytes() == b.read_bytes()
+
+
+def _current_rules_revision() -> str:
+    """The sibling checkout's current git hash for the rule-source files."""
+    result = subprocess.run(
+        ["git", "log", "-1", "--format=%H", "--", *_RULES_FILES],
+        cwd=_UPSTREAM_SIBLING,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return result.stdout.strip()
+
+
+def _read_pinned(schema_dir: Path, label: str, default: str | None = None) -> str:
+    source_md = schema_dir / "SOURCE.md"
+    for line in source_md.read_text().splitlines():
+        if line.startswith(f"{label}:"):
+            return line.split(":", 1)[1].strip()
+    if default is not None:
+        return default
+    raise RuntimeError(f"no pinned {label} found in {source_md}")
 
 
 if __name__ == "__main__":
