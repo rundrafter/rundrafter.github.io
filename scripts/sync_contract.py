@@ -98,15 +98,17 @@ def main() -> int:
         return 0
 
     if not args.check:
-        _sync(SCHEMA_DIR, ASSETS_DIR)
+        _sync(schema_dir=SCHEMA_DIR, assets_dir=ASSETS_DIR)
         print(f"synced contract from revision {_read_pinned(SCHEMA_DIR, 'revision')}")
         return 0
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_schema_dir = Path(tmp) / "schema"
         tmp_assets_dir = Path(tmp) / "assets"
-        _sync(tmp_schema_dir, tmp_assets_dir)
-        return _check_drift(tmp_schema_dir, tmp_assets_dir)
+        _sync(schema_dir=tmp_schema_dir, assets_dir=tmp_assets_dir)
+        return _check_drift(
+            tmp_schema_dir=tmp_schema_dir, tmp_assets_dir=tmp_assets_dir
+        )
 
 
 def _parse_args() -> argparse.Namespace:
@@ -127,7 +129,7 @@ def _parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _sync(schema_dir: Path, assets_dir: Path) -> None:
+def _sync(*, schema_dir: Path, assets_dir: Path) -> None:
     schema_dir.mkdir(parents=True, exist_ok=True)
     assets_dir.mkdir(parents=True, exist_ok=True)
     # A schema-only resync doesn't touch rule parity; carry the existing pin
@@ -136,9 +138,9 @@ def _sync(schema_dir: Path, assets_dir: Path) -> None:
     rules_revision = revision
     if SOURCE_MD.is_file():
         rules_revision = _read_pinned(SCHEMA_DIR, "rules_revision", default=revision)
-    _write_schema_js(schema_dir, assets_dir)
+    _write_schema_js(schema_dir=schema_dir, assets_dir=assets_dir)
     config = _fetch_config(revision)
-    _write_constraints(config, schema_dir, assets_dir)
+    _write_constraints(config, schema_dir=schema_dir, assets_dir=assets_dir)
     (schema_dir / "SOURCE.md").write_text(
         SOURCE_MD_TEMPLATE.format(revision=revision, rules_revision=rules_revision)
     )
@@ -216,7 +218,7 @@ def _read_pinned(schema_dir: Path, label: str, default: str | None = None) -> st
     raise RuntimeError(f"no pinned {label} found in {source_md}")
 
 
-def _write_schema_js(schema_dir: Path, assets_dir: Path) -> None:
+def _write_schema_js(*, schema_dir: Path, assets_dir: Path) -> None:
     schema = json.loads((schema_dir / "intake-schema.json").read_text())
     js = "export default " + json.dumps(schema, indent=2) + ";\n"
     (assets_dir / "schema.js").write_text(js)
@@ -243,7 +245,9 @@ def _extract_constraints(config: dict[str, Any]) -> dict[str, Any]:
     return constraints
 
 
-def _write_constraints(config: dict[str, Any], schema_dir: Path, assets_dir: Path) -> None:
+def _write_constraints(
+    config: dict[str, Any], *, schema_dir: Path, assets_dir: Path
+) -> None:
     constraints = _extract_constraints(config)
     (schema_dir / "form-constraints.json").write_text(
         json.dumps(constraints, indent=2) + "\n"
@@ -252,7 +256,7 @@ def _write_constraints(config: dict[str, Any], schema_dir: Path, assets_dir: Pat
     (assets_dir / "constraints.js").write_text(js)
 
 
-def _check_drift(tmp_schema_dir: Path, tmp_assets_dir: Path) -> int:
+def _check_drift(*, tmp_schema_dir: Path, tmp_assets_dir: Path) -> int:
     stale = [
         path
         for path in (
@@ -263,7 +267,7 @@ def _check_drift(tmp_schema_dir: Path, tmp_assets_dir: Path) -> int:
             "assets/schema.js",
             "assets/constraints.js",
         )
-        if not _files_equal(Path(tmp_schema_dir.parent, path), REPO_ROOT / path)
+        if not _files_equal(a=Path(tmp_schema_dir.parent, path), b=REPO_ROOT / path)
     ]
     if stale:
         print("contract drift detected in: " + ", ".join(stale), file=sys.stderr)
@@ -302,7 +306,7 @@ def _check_rules_drift() -> str | None:
     )
 
 
-def _files_equal(a: Path, b: Path) -> bool:
+def _files_equal(*, a: Path, b: Path) -> bool:
     return a.is_file() and b.is_file() and a.read_bytes() == b.read_bytes()
 
 
