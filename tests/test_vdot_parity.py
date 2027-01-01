@@ -14,19 +14,19 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import Page
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-UPSTREAM_DIR = REPO_ROOT.parent / "rundrafter"
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+_UPSTREAM_DIR = _REPO_ROOT.parent / "rundrafter"
 
 pytestmark = pytest.mark.skipif(
-    not UPSTREAM_DIR.is_dir(),
+    not _UPSTREAM_DIR.is_dir(),
     reason="../rundrafter sibling checkout not present",
 )
 
-DISTANCE_METRES = {"5k": 5000, "10k": 10000, "half": 21097, "marathon": 42195}
+_DISTANCE_METRES = {"5k": 5000, "10k": 10000, "half": 21097, "marathon": 42195}
 
 # A swept time range per accepted distance, fast to conservative, covering
 # the input range broadly rather than a single point.
-TIME_SWEEP = {
+_TIME_SWEEP = {
     "5k": ["15:00", "20:00", "25:00", "35:00"],
     "10k": ["32:00", "45:00", "55:00", "1:15:00"],
     "half": ["1:10:00", "1:35:00", "2:00:00", "2:30:00"],
@@ -47,7 +47,7 @@ print(json.dumps([
 
 def _tolerance() -> float:
     constraints = json.loads(
-        (REPO_ROOT / "schema" / "form-constraints.json").read_text()
+        (_REPO_ROOT / "schema" / "form-constraints.json").read_text()
     )
     return constraints["vdot_match_tolerance"]
 
@@ -55,19 +55,19 @@ def _tolerance() -> float:
 def _cases() -> list[tuple[str, str]]:
     return [
         (distance, time_str)
-        for distance, times in TIME_SWEEP.items()
+        for distance, times in _TIME_SWEEP.items()
         for time_str in times
     ]
 
 
 def _python_vdots(cases: list[tuple[str, str]]) -> list[float]:
-    payload = [[DISTANCE_METRES[distance], time_str] for distance, time_str in cases]
+    payload = [[_DISTANCE_METRES[distance], time_str] for distance, time_str in cases]
     result = subprocess.run(
         [
             "uv",
             "run",
             "--project",
-            str(UPSTREAM_DIR),
+            str(_UPSTREAM_DIR),
             "python",
             "-c",
             _PYTHON_VDOT_SCRIPT,

@@ -7,7 +7,7 @@ Vendored from the upstream `rundrafter` repo's intake contract
 - `intake-example.json`
 
 Also generated from upstream `config/defaults.yaml` (the keys named in
-`scripts/sync_contract.py`'s `CONSTRAINTS_KEYS`), under the same pin:
+`scripts/sync_contract.py`'s `_CONSTRAINTS_KEYS`), under the same pin:
 
 - `form-constraints.json`
 

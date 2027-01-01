@@ -14,13 +14,13 @@ from urllib.parse import unquote, urlsplit
 
 from playwright.sync_api import Page
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
-RETURN_EMAIL = "eric.parkin@protonmail.com"
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+_FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
+_RETURN_EMAIL = "eric.parkin@protonmail.com"
 
 
 def valid_state() -> dict[str, Any]:
-    return json.loads((FIXTURES_DIR / "valid.json").read_text())
+    return json.loads((_FIXTURES_DIR / "valid.json").read_text())
 
 
 def build_mailto_url(page: Page, intake: dict[str, Any]) -> str:
@@ -49,15 +49,15 @@ def parse_mailto(url: str) -> tuple[str, dict[str, str]]:
 
 def test_return_email_constant() -> None:
     """The vendored source module exports the configured return address."""
-    text = (REPO_ROOT / "assets" / "handoff.js").read_text()
-    assert f'"{RETURN_EMAIL}"' in text
+    text = (_REPO_ROOT / "assets" / "handoff.js").read_text()
+    assert f'"{_RETURN_EMAIL}"' in text
 
 
 def test_mailto_recipient_and_defaults(page: Page) -> None:
     """A minimal intake (no runner.name) still produces a usable mailto:."""
     result = build_mailto_url(page, {"goal": {"race": "Melbourne Marathon"}})
     recipient, params = parse_mailto(result)
-    assert recipient == RETURN_EMAIL
+    assert recipient == _RETURN_EMAIL
     assert "Melbourne Marathon" in params["subject"]
     assert "intake.json" in params["body"]
 
@@ -109,11 +109,11 @@ def test_success_screen_after_valid_submission(page: Page) -> None:
     assert success.is_visible()
     assert not page.locator("#intake-form").is_visible()
 
-    assert page.locator("#return-email").inner_text() == RETURN_EMAIL
+    assert page.locator("#return-email").inner_text() == _RETURN_EMAIL
 
     mailto_href = page.locator("#email-it-in").get_attribute("href")
     recipient, params = parse_mailto(mailto_href)
-    assert recipient == RETURN_EMAIL
+    assert recipient == _RETURN_EMAIL
     assert "Melbourne Marathon" in params["subject"]
 
     with page.expect_download() as download_again_info:

@@ -7,17 +7,17 @@ from typing import Any
 import jsonschema
 import pytest
 
-SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schema"
+_SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schema"
 
 
 def load_schema() -> dict[str, Any]:
     """The vendored intake schema."""
-    return json.loads((SCHEMA_DIR / "intake-schema.json").read_text())
+    return json.loads((_SCHEMA_DIR / "intake-schema.json").read_text())
 
 
 def load_example() -> dict[str, Any]:
     """The vendored golden example intake."""
-    return json.loads((SCHEMA_DIR / "intake-example.json").read_text())
+    return json.loads((_SCHEMA_DIR / "intake-example.json").read_text())
 
 
 def with_preferred_session_type(type_value: Any) -> dict[str, Any]:

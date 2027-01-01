@@ -21,23 +21,23 @@ from typing import Any
 import pytest
 from playwright.sync_api import Page
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
-UPSTREAM_DIR = REPO_ROOT.parent / "rundrafter"
-NOW = "2026-01-01T00:00:00.000Z"
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+_FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
+_UPSTREAM_DIR = _REPO_ROOT.parent / "rundrafter"
+_NOW = "2026-01-01T00:00:00.000Z"
 
 pytestmark = pytest.mark.skipif(
-    not UPSTREAM_DIR.is_dir(),
+    not _UPSTREAM_DIR.is_dir(),
     reason="../rundrafter sibling checkout not present",
 )
 
 
 def load_fixture(name: str) -> dict[str, Any]:
     """Load a form-state fixture JSON file by name."""
-    return json.loads((FIXTURES_DIR / name).read_text())
+    return json.loads((_FIXTURES_DIR / name).read_text())
 
 
-def run_assemble(page: Page, form_state: dict[str, Any], now: str = NOW):
+def run_assemble(page: Page, form_state: dict[str, Any], now: str = _NOW):
     """Call the real assemble.js module in-page with the given form-state."""
     return page.evaluate(
         """async ({ formState, now }) => {
@@ -59,7 +59,7 @@ def run_stage1(tmp_path: Path, intake: dict[str, Any], name: str) -> dict[str, A
             "uv",
             "run",
             "--project",
-            str(UPSTREAM_DIR),
+            str(_UPSTREAM_DIR),
             "rundrafter",
             "validate",
             str(intake_path),
