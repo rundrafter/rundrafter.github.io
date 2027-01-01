@@ -1,6 +1,6 @@
 # CLAUDE.md — rundrafter-webform
 
-@.fieldkit/CLAUDE.md
+@.fieldkit/KIT.md
 @.fieldkit/conventions/python/README.md
 
 ## Project guide
