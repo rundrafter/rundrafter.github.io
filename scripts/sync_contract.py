@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -49,40 +50,43 @@ _CONSTRAINTS_KEYS = {
 # docs/webform-architecture.md's "Rules the schema can't express".
 _RULES_FILES = (f"{_UPSTREAM_CONTRACT_DIR}/validate.py", "docs/spec/contracts.md")
 
-_SOURCE_MD_TEMPLATE = """# Contract source
+_SOURCE_MD_TEMPLATE = textwrap.dedent(
+    """
+    # Contract source
 
-Vendored from the upstream `rundrafter` repo's intake contract
-(`src/rundrafter/validate/`):
+    Vendored from the upstream `rundrafter` repo's intake contract
+    (`src/rundrafter/validate/`):
 
-- `intake-schema.json`
-- `intake-example.json`
+    - `intake-schema.json`
+    - `intake-example.json`
 
-Also generated from upstream `config/defaults.yaml` (the keys named in
-`scripts/sync_contract.py`'s `_CONSTRAINTS_KEYS`), under the same pin:
+    Also generated from upstream `config/defaults.yaml` (the keys named in
+    `scripts/sync_contract.py`'s `_CONSTRAINTS_KEYS`), under the same pin:
 
-- `form-constraints.json`
+    - `form-constraints.json`
 
-Pinned upstream revision:
+    Pinned upstream revision:
 
-revision: {revision}
+    revision: {revision}
 
-Re-sync with `just sync-contract` (`uv run python scripts/sync_contract.py`).
+    Re-sync with `just sync-contract` (`uv run python scripts/sync_contract.py`).
 
-## Cross-field rule parity
+    ## Cross-field rule parity
 
-The cross-field rules in `assets/assemble.js` mirror upstream
-`src/rundrafter/validate/validate.py` (constraints documented in
-`docs/spec/contracts.md`). These aren't vendored - only their upstream
-revision is pinned, checked by `just check-contract` against the sibling
-checkout.
+    The cross-field rules in `assets/assemble.js` mirror upstream
+    `src/rundrafter/validate/validate.py` (constraints documented in
+    `docs/spec/contracts.md`). These aren't vendored - only their upstream
+    revision is pinned, checked by `just check-contract` against the sibling
+    checkout.
 
-rules_revision: {rules_revision}
+    rules_revision: {rules_revision}
 
-After syncing assemble.js (and, if the rule text needs updating, upstream's
-docs/webform-architecture.md) to a rule change upstream, run
-`uv run python scripts/sync_contract.py --update-rules-revision` (sibling
-checkout required) to record the new pin.
-"""
+    After syncing assemble.js (and, if the rule text needs updating, upstream's
+    docs/webform-architecture.md) to a rule change upstream, run
+    `uv run python scripts/sync_contract.py --update-rules-revision` (sibling
+    checkout required) to record the new pin.
+    """
+).lstrip()
 
 
 def main() -> int:

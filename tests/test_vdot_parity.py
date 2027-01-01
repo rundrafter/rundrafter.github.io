@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -33,16 +34,18 @@ _TIME_SWEEP = {
     "marathon": ["2:30:00", "3:30:00", "4:30:00", "5:30:00"],
 }
 
-_PYTHON_VDOT_SCRIPT = """
-import json, sys
-from rundrafter.calibrate.calibrate import compute_vdot, parse_time_to_minutes
+_PYTHON_VDOT_SCRIPT = textwrap.dedent(
+    """
+    import json, sys
+    from rundrafter.calibrate.calibrate import compute_vdot, parse_time_to_minutes
 
-cases = json.loads(sys.argv[1])
-print(json.dumps([
-    compute_vdot(distance_m, parse_time_to_minutes(time_str))
-    for distance_m, time_str in cases
-]))
-"""
+    cases = json.loads(sys.argv[1])
+    print(json.dumps([
+        compute_vdot(distance_m, parse_time_to_minutes(time_str))
+        for distance_m, time_str in cases
+    ]))
+    """
+).lstrip()
 
 
 def _tolerance() -> float:
