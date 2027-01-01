@@ -20,7 +20,8 @@ just check-contract    # check for drift against upstream, without writing
    the pinned revision in `schema/SOURCE.md`.
 2. Regenerate `assets/schema.js` by wrapping the JSON as
    `export default <json>;`. Inlining as a module means the page needs no
-   `fetch`, so validation works from `file://` too.
+   `fetch`. It still has to be served over HTTP: Chrome refuses module
+   scripts from `file://`.
 3. Record the upstream commit SHA in `schema/SOURCE.md`.
 
 Locally this reads from a sibling `../rundrafter` checkout. There's no

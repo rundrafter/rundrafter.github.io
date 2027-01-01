@@ -15,13 +15,13 @@ import jsonschema
 import pytest
 from playwright.sync_api import Page
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
-NOW = "2026-01-01T00:00:00.000Z"
-SCHEMA = json.loads((REPO_ROOT / "schema" / "intake-schema.json").read_text())
-CONSTRAINTS = json.loads((REPO_ROOT / "schema" / "form-constraints.json").read_text())
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+_FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
+_NOW = "2026-01-01T00:00:00.000Z"
+_SCHEMA = json.loads((_REPO_ROOT / "schema" / "intake-schema.json").read_text())
+_CONSTRAINTS = json.loads((_REPO_ROOT / "schema" / "form-constraints.json").read_text())
 
-DAY_NAMES = [
+_DAY_NAMES = [
     "Monday",
     "Tuesday",
     "Wednesday",
@@ -34,7 +34,7 @@ DAY_NAMES = [
 
 def load_fixture(name: str) -> dict[str, Any]:
     """Load a form-state fixture JSON file by name."""
-    return json.loads((FIXTURES_DIR / name).read_text())
+    return json.loads((_FIXTURES_DIR / name).read_text())
 
 
 def valid_state() -> dict[str, Any]:
@@ -59,7 +59,7 @@ def grid(**day_halves: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-def run_assemble(page: Page, form_state: dict[str, Any], now: str = NOW):
+def run_assemble(page: Page, form_state: dict[str, Any], now: str = _NOW):
     """Call the real assemble.js module in-page with the given form-state."""
     return page.evaluate(
         """async ({ formState, now }) => {
@@ -72,7 +72,7 @@ def run_assemble(page: Page, form_state: dict[str, Any], now: str = NOW):
 
 def assert_schema_valid(intake: dict[str, Any]) -> None:
     """Validate an assembled intake object against the vendored schema."""
-    jsonschema.validate(instance=intake, schema=SCHEMA)
+    jsonschema.validate(instance=intake, schema=_SCHEMA)
 
 
 def normalize_preferred_sessions(intake: dict[str, Any]) -> dict[str, Any]:
@@ -91,7 +91,7 @@ def normalize_preferred_sessions(intake: dict[str, Any]) -> dict[str, Any]:
         {k: v for k, v in session.items() if k != "time_of_day"}
         for session in schedule["preferred_sessions"]
     ]
-    sessions.sort(key=lambda s: (DAY_NAMES.index(s["day"]), json.dumps(s.get("type"))))
+    sessions.sort(key=lambda s: (_DAY_NAMES.index(s["day"]), json.dumps(s.get("type"))))
     return {**intake, "weekly_schedule": {**schedule, "preferred_sessions": sessions}}
 
 
@@ -594,7 +594,7 @@ def _unavailable_grid(day_count: int) -> dict[str, Any]:
     return grid(
         **{
             f"{day}_{half}": cell("unavailable")
-            for day in DAY_NAMES[:day_count]
+            for day in _DAY_NAMES[:day_count]
             for half in ["morning", "evening"]
         }
     )
@@ -604,7 +604,7 @@ def test_unavailable_days_at_run_day_floor_passes(page: Page) -> None:
     """Exactly `min_run_days_at_peak` weekdays left with an available half
     blocks neither on SCHEDULE_BELOW_RUN_DAY_FLOOR nor the older
     trainable-days warning - the boundary case."""
-    floor = CONSTRAINTS["min_run_days_at_peak"]
+    floor = _CONSTRAINTS["min_run_days_at_peak"]
     state = valid_state()
     state["weekly_schedule"] = {"grid": _unavailable_grid(7 - floor)}
     result = run_assemble(page, state)
@@ -619,7 +619,7 @@ def test_unavailable_days_below_run_day_floor_blocks(page: Page) -> None:
     raise this upper bound on trainable days. `MIN_TRAINABLE_DAYS` (3) is
     stricter than most configured floors, so this boundary case trips only
     the blocking error, not the older warning."""
-    floor = CONSTRAINTS["min_run_days_at_peak"]
+    floor = _CONSTRAINTS["min_run_days_at_peak"]
     state = valid_state()
     state["weekly_schedule"] = {"grid": _unavailable_grid(8 - floor)}
     result = run_assemble(page, state)
@@ -867,7 +867,7 @@ def test_golden_fixture_reproduces_intake_example(page: Page) -> None:
     """A fully filled form-state reproduces the vendored golden example,
     modulo preferred_sessions order and time_of_day (see
     normalize_preferred_sessions)."""
-    example = json.loads((REPO_ROOT / "schema" / "intake-example.json").read_text())
+    example = json.loads((_REPO_ROOT / "schema" / "intake-example.json").read_text())
     # notes.other is blank in the vendored example; our pruning rule omits an
     # empty notes section entirely rather than emitting {"other": ""}, so the
     # fixture leaves `notes` out of the form-state and this is the one field

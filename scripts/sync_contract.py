@@ -6,35 +6,36 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import urllib.request
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-SCHEMA_DIR = REPO_ROOT / "schema"
-ASSETS_DIR = REPO_ROOT / "assets"
-SOURCE_MD = SCHEMA_DIR / "SOURCE.md"
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+_SCHEMA_DIR = _REPO_ROOT / "schema"
+_ASSETS_DIR = _REPO_ROOT / "assets"
+_SOURCE_MD = _SCHEMA_DIR / "SOURCE.md"
 
-UPSTREAM_SIBLING = REPO_ROOT.parent / "rundrafter"
-UPSTREAM_RAW_BASE = "https://raw.githubusercontent.com/rundrafter/rundrafter"
+_UPSTREAM_SIBLING = _REPO_ROOT.parent / "rundrafter"
+_UPSTREAM_RAW_BASE = "https://raw.githubusercontent.com/rundrafter/rundrafter"
 
 # Upstream colocates each stage's schema and fixtures with its module
 # (upstream ADR 033), so the contract lives under the validate subpackage.
-UPSTREAM_CONTRACT_DIR = "src/rundrafter/validate"
-CONTRACT_FILES = ("intake-schema.json", "intake-example.json")
+_UPSTREAM_CONTRACT_DIR = "src/rundrafter/validate"
+_CONTRACT_FILES = ("intake-schema.json", "intake-example.json")
 
 # Upstream's config, at the repo root rather than under a stage subpackage.
-# Only the dotted paths in CONSTRAINTS_KEYS are read from it - the rest of
+# Only the dotted paths in _CONSTRAINTS_KEYS are read from it - the rest of
 # the file is training-methodology config the form has no use for.
-UPSTREAM_CONFIG_FILE = "config/defaults.yaml"
+_UPSTREAM_CONFIG_FILE = "config/defaults.yaml"
 
 # The browser-checkable thresholds vendored into form-constraints.json,
 # generated rather than transcribed (design.md, "Thresholds are generated
 # from config, never transcribed") - each value is a dotted path into
 # config/defaults.yaml.
-CONSTRAINTS_KEYS = {
+_CONSTRAINTS_KEYS = {
     "phase_weeks": "periodisation.phase_weeks",
     "taper_weeks": "periodisation.taper_weeks",
     "min_run_days_at_peak": "schedule.min_run_days_at_peak",
@@ -47,47 +48,49 @@ CONSTRAINTS_KEYS = {
 # client-side JS in assets/assemble.js) - just hash-pinned, so a rule change
 # upstream shows up as drift instead of silently diverging. See upstream's
 # docs/webform-architecture.md's "Rules the schema can't express".
-RULES_FILES = (f"{UPSTREAM_CONTRACT_DIR}/validate.py", "docs/spec/contracts.md")
+_RULES_FILES = (f"{_UPSTREAM_CONTRACT_DIR}/validate.py", "docs/spec/contracts.md")
 
-SOURCE_MD_TEMPLATE = """# Contract source
+_SOURCE_MD_TEMPLATE = textwrap.dedent(
+    """
+    # Contract source
 
-Vendored from the upstream `rundrafter` repo's intake contract
-(`src/rundrafter/validate/`):
+    Vendored from the upstream `rundrafter` repo's intake contract
+    (`src/rundrafter/validate/`):
 
-- `intake-schema.json`
-- `intake-example.json`
+    - `intake-schema.json`
+    - `intake-example.json`
 
-Also generated from upstream `config/defaults.yaml` (the keys named in
-`scripts/sync_contract.py`'s `CONSTRAINTS_KEYS`), under the same pin:
+    Also generated from upstream `config/defaults.yaml` (the keys named in
+    `scripts/sync_contract.py`'s `_CONSTRAINTS_KEYS`), under the same pin:
 
-- `form-constraints.json`
+    - `form-constraints.json`
 
-Pinned upstream revision:
+    Pinned upstream revision:
 
-revision: {revision}
+    revision: {revision}
 
-Re-sync with `just sync-contract` (`uv run python scripts/sync_contract.py`).
+    Re-sync with `just sync-contract` (`uv run python scripts/sync_contract.py`).
 
-## Cross-field rule parity
+    ## Cross-field rule parity
 
-The cross-field rules in `assets/assemble.js` mirror upstream
-`src/rundrafter/validate/validate.py` (constraints documented in
-`docs/spec/contracts.md`). These aren't vendored - only their upstream
-revision is pinned, checked by `just check-contract` against the sibling
-checkout.
+    The cross-field rules in `assets/assemble.js` mirror upstream
+    `src/rundrafter/validate/validate.py` (constraints documented in
+    `docs/spec/contracts.md`). These aren't vendored - only their upstream
+    revision is pinned, checked by `just check-contract` against the sibling
+    checkout.
 
-rules_revision: {rules_revision}
+    rules_revision: {rules_revision}
 
-After syncing assemble.js (and, if the rule text needs updating, upstream's
-docs/webform-architecture.md) to a rule change upstream, run
-`uv run python scripts/sync_contract.py --update-rules-revision` (sibling
-checkout required) to record the new pin.
-"""
+    After syncing assemble.js (and, if the rule text needs updating, upstream's
+    docs/webform-architecture.md) to a rule change upstream, run
+    `uv run python scripts/sync_contract.py --update-rules-revision` (sibling
+    checkout required) to record the new pin.
+    """
+).lstrip()
 
 
 def main() -> int:
-    """Sync the vendored contract, check it for drift, or re-pin the rules
-    revision after a manual parity review.
+    """Sync the vendored contract, check it for drift, or re-pin the rules.
 
     Returns:
         Process exit code: 0 on success, 1 on drift (--check only).
@@ -98,15 +101,17 @@ def main() -> int:
         return 0
 
     if not args.check:
-        _sync(SCHEMA_DIR, ASSETS_DIR)
-        print(f"synced contract from revision {_read_pinned(SCHEMA_DIR, 'revision')}")
+        _sync(schema_dir=_SCHEMA_DIR, assets_dir=_ASSETS_DIR)
+        print(f"synced contract from revision {_read_pinned(_SCHEMA_DIR, 'revision')}")
         return 0
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp_schema_dir = Path(tmp) / "schema"
         tmp_assets_dir = Path(tmp) / "assets"
-        _sync(tmp_schema_dir, tmp_assets_dir)
-        return _check_drift(tmp_schema_dir, tmp_assets_dir)
+        _sync(schema_dir=tmp_schema_dir, assets_dir=tmp_assets_dir)
+        return _check_drift(
+            tmp_schema_dir=tmp_schema_dir, tmp_assets_dir=tmp_assets_dir
+        )
 
 
 def _parse_args() -> argparse.Namespace:
@@ -127,45 +132,45 @@ def _parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _sync(schema_dir: Path, assets_dir: Path) -> None:
+def _sync(*, schema_dir: Path, assets_dir: Path) -> None:
     schema_dir.mkdir(parents=True, exist_ok=True)
     assets_dir.mkdir(parents=True, exist_ok=True)
     # A schema-only resync doesn't touch rule parity; carry the existing pin
     # forward (or bootstrap it to the schema revision the first time).
     revision = _fetch_contract(schema_dir)
     rules_revision = revision
-    if SOURCE_MD.is_file():
-        rules_revision = _read_pinned(SCHEMA_DIR, "rules_revision", default=revision)
-    _write_schema_js(schema_dir, assets_dir)
+    if _SOURCE_MD.is_file():
+        rules_revision = _read_pinned(_SCHEMA_DIR, "rules_revision", default=revision)
+    _write_schema_js(schema_dir=schema_dir, assets_dir=assets_dir)
     config = _fetch_config(revision)
-    _write_constraints(config, schema_dir, assets_dir)
+    _write_constraints(config, schema_dir=schema_dir, assets_dir=assets_dir)
     (schema_dir / "SOURCE.md").write_text(
-        SOURCE_MD_TEMPLATE.format(revision=revision, rules_revision=rules_revision)
+        _SOURCE_MD_TEMPLATE.format(revision=revision, rules_revision=rules_revision)
     )
 
 
 def _update_rules_revision() -> None:
-    if not UPSTREAM_SIBLING.is_dir():
+    if not _UPSTREAM_SIBLING.is_dir():
         raise SystemExit(
             "--update-rules-revision requires a ../rundrafter sibling checkout"
         )
-    revision = _read_pinned(SCHEMA_DIR, "revision")
+    revision = _read_pinned(_SCHEMA_DIR, "revision")
     rules_revision = _current_rules_revision()
-    SOURCE_MD.write_text(
-        SOURCE_MD_TEMPLATE.format(revision=revision, rules_revision=rules_revision)
+    _SOURCE_MD.write_text(
+        _SOURCE_MD_TEMPLATE.format(revision=revision, rules_revision=rules_revision)
     )
     print(f"rules_revision pinned to {rules_revision}")
 
 
 def _fetch_contract(dest_dir: Path) -> str:
-    if UPSTREAM_SIBLING.is_dir():
+    if _UPSTREAM_SIBLING.is_dir():
         return _sync_from_sibling(dest_dir)
     return _sync_from_github(dest_dir)
 
 
 def _sync_from_sibling(dest_dir: Path) -> str:
-    contract_dir = UPSTREAM_SIBLING / UPSTREAM_CONTRACT_DIR
-    for name in CONTRACT_FILES:
+    contract_dir = _UPSTREAM_SIBLING / _UPSTREAM_CONTRACT_DIR
+    for name in _CONTRACT_FILES:
         shutil.copy(contract_dir / name, dest_dir / name)
     result = subprocess.run(
         [
@@ -174,10 +179,10 @@ def _sync_from_sibling(dest_dir: Path) -> str:
             "-1",
             "--format=%H",
             "--",
-            *(f"{UPSTREAM_CONTRACT_DIR}/{n}" for n in CONTRACT_FILES),
-            UPSTREAM_CONFIG_FILE,
+            *(f"{_UPSTREAM_CONTRACT_DIR}/{n}" for n in _CONTRACT_FILES),
+            _UPSTREAM_CONFIG_FILE,
         ],
-        cwd=UPSTREAM_SIBLING,
+        cwd=_UPSTREAM_SIBLING,
         capture_output=True,
         text=True,
         check=True,
@@ -186,64 +191,34 @@ def _sync_from_sibling(dest_dir: Path) -> str:
 
 
 def _sync_from_github(dest_dir: Path) -> str:
-    revision = _read_pinned(SCHEMA_DIR, "revision")
-    for name in CONTRACT_FILES:
-        url = f"{UPSTREAM_RAW_BASE}/{revision}/{UPSTREAM_CONTRACT_DIR}/{name}"
+    revision = _read_pinned(_SCHEMA_DIR, "revision")
+    for name in _CONTRACT_FILES:
+        url = f"{_UPSTREAM_RAW_BASE}/{revision}/{_UPSTREAM_CONTRACT_DIR}/{name}"
         with urllib.request.urlopen(url) as response:  # noqa: S310
             (dest_dir / name).write_bytes(response.read())
     return revision
 
 
-def _current_rules_revision() -> str:
-    """The sibling checkout's current git hash for the rule-source files."""
-    result = subprocess.run(
-        ["git", "log", "-1", "--format=%H", "--", *RULES_FILES],
-        cwd=UPSTREAM_SIBLING,
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return result.stdout.strip()
-
-
-def _read_pinned(schema_dir: Path, label: str, default: str | None = None) -> str:
-    source_md = schema_dir / "SOURCE.md"
-    for line in source_md.read_text().splitlines():
-        if line.startswith(f"{label}:"):
-            return line.split(":", 1)[1].strip()
-    if default is not None:
-        return default
-    raise RuntimeError(f"no pinned {label} found in {source_md}")
-
-
-def _write_schema_js(schema_dir: Path, assets_dir: Path) -> None:
+def _write_schema_js(*, schema_dir: Path, assets_dir: Path) -> None:
     schema = json.loads((schema_dir / "intake-schema.json").read_text())
     js = "export default " + json.dumps(schema, indent=2) + ";\n"
     (assets_dir / "schema.js").write_text(js)
 
 
 def _fetch_config(revision: str) -> dict[str, Any]:
-    if UPSTREAM_SIBLING.is_dir():
-        text = (UPSTREAM_SIBLING / UPSTREAM_CONFIG_FILE).read_text()
+    if _UPSTREAM_SIBLING.is_dir():
+        text = (_UPSTREAM_SIBLING / _UPSTREAM_CONFIG_FILE).read_text()
     else:
-        url = f"{UPSTREAM_RAW_BASE}/{revision}/{UPSTREAM_CONFIG_FILE}"
+        url = f"{_UPSTREAM_RAW_BASE}/{revision}/{_UPSTREAM_CONFIG_FILE}"
         with urllib.request.urlopen(url) as response:  # noqa: S310
             text = response.read().decode("utf-8")
     config: dict[str, Any] = yaml.safe_load(text)
     return config
 
 
-def _extract_constraints(config: dict[str, Any]) -> dict[str, Any]:
-    constraints: dict[str, Any] = {}
-    for key, dotted_path in CONSTRAINTS_KEYS.items():
-        value: Any = config
-        for part in dotted_path.split("."):
-            value = value[part]
-        constraints[key] = value
-    return constraints
-
-
-def _write_constraints(config: dict[str, Any], schema_dir: Path, assets_dir: Path) -> None:
+def _write_constraints(
+    config: dict[str, Any], *, schema_dir: Path, assets_dir: Path
+) -> None:
     constraints = _extract_constraints(config)
     (schema_dir / "form-constraints.json").write_text(
         json.dumps(constraints, indent=2) + "\n"
@@ -252,7 +227,17 @@ def _write_constraints(config: dict[str, Any], schema_dir: Path, assets_dir: Pat
     (assets_dir / "constraints.js").write_text(js)
 
 
-def _check_drift(tmp_schema_dir: Path, tmp_assets_dir: Path) -> int:
+def _extract_constraints(config: dict[str, Any]) -> dict[str, Any]:
+    constraints: dict[str, Any] = {}
+    for key, dotted_path in _CONSTRAINTS_KEYS.items():
+        value: Any = config
+        for part in dotted_path.split("."):
+            value = value[part]
+        constraints[key] = value
+    return constraints
+
+
+def _check_drift(*, tmp_schema_dir: Path, tmp_assets_dir: Path) -> int:
     stale = [
         path
         for path in (
@@ -263,7 +248,7 @@ def _check_drift(tmp_schema_dir: Path, tmp_assets_dir: Path) -> int:
             "assets/schema.js",
             "assets/constraints.js",
         )
-        if not _files_equal(Path(tmp_schema_dir.parent, path), REPO_ROOT / path)
+        if not _files_equal(a=Path(tmp_schema_dir.parent, path), b=_REPO_ROOT / path)
     ]
     if stale:
         print("contract drift detected in: " + ", ".join(stale), file=sys.stderr)
@@ -288,9 +273,9 @@ def _check_rules_drift() -> str | None:
         GitHub in CI, so it's skipped rather than failed) or nothing has
         drifted.
     """
-    if not UPSTREAM_SIBLING.is_dir():
+    if not _UPSTREAM_SIBLING.is_dir():
         return None
-    pinned = _read_pinned(SCHEMA_DIR, "rules_revision")
+    pinned = _read_pinned(_SCHEMA_DIR, "rules_revision")
     current = _current_rules_revision()
     if pinned == current:
         return None
@@ -302,8 +287,30 @@ def _check_rules_drift() -> str | None:
     )
 
 
-def _files_equal(a: Path, b: Path) -> bool:
+def _files_equal(*, a: Path, b: Path) -> bool:
     return a.is_file() and b.is_file() and a.read_bytes() == b.read_bytes()
+
+
+def _current_rules_revision() -> str:
+    """The sibling checkout's current git hash for the rule-source files."""
+    result = subprocess.run(
+        ["git", "log", "-1", "--format=%H", "--", *_RULES_FILES],
+        cwd=_UPSTREAM_SIBLING,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return result.stdout.strip()
+
+
+def _read_pinned(schema_dir: Path, label: str, default: str | None = None) -> str:
+    source_md = schema_dir / "SOURCE.md"
+    for line in source_md.read_text().splitlines():
+        if line.startswith(f"{label}:"):
+            return line.split(":", 1)[1].strip()
+    if default is not None:
+        return default
+    raise RuntimeError(f"no pinned {label} found in {source_md}")
 
 
 if __name__ == "__main__":
